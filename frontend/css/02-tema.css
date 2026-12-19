@@ -1,0 +1,57 @@
+#spjtOverlay{position:fixed;inset:0;background:#0e3a8c;color:#fff;z-index:5000;display:flex;
+  flex-direction:column;align-items:center;justify-content:center;gap:16px;font-family:'Segoe UI',system-ui,Arial,sans-serif}
+#spjtOverlay .sp{width:44px;height:44px;border:4px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spjtspin 1s linear infinite}
+@keyframes spjtspin{to{transform:rotate(360deg)}}
+#spjtOverlay .msg{font-size:.95rem;opacity:.9;max-width:80%;text-align:center}
+#spjtBanner{display:none;position:sticky;top:0;z-index:1035;background:#e0a800;color:#3a2c00;
+  padding:7px 16px;font-size:.85rem;font-weight:600;text-align:center;font-family:'Segoe UI',system-ui,Arial,sans-serif}
+body.readonly #spjtBanner{display:block}
+/* Sembunyikan kontrol yang mengubah data saat mode lihat */
+body.readonly .spjtAdminOnly{display:none !important}
+/* Akun Penagihan: boleh ubah status & data lain, tapi tidak boleh Generate SPJT */
+body.role-penagihan #btnGenerate{display:none !important}
+body.role-penagihan #togSTPDWrap{display:none !important}
+body.role-penagihan #btnGenerateLockNote{display:block !important}
+#btnGenerateLockNote{display:none}
+#spjtAdminBtn{position:fixed;bottom:18px;left:18px;z-index:1900;border:none;border-radius:24px;
+  padding:9px 16px;font-size:.85rem;font-weight:600;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2);
+  background:#1554c0;color:#fff;display:flex;align-items:center;gap:8px;font-family:'Segoe UI',system-ui,Arial,sans-serif}
+#spjtAdminBtn.on{background:#1a9e5c}
+#spjtSyncDot{position:fixed;bottom:22px;left:150px;z-index:1900;width:10px;height:10px;border-radius:50%;
+  background:#9aa7bd;transition:background .3s;display:none}
+#spjtSyncDot.active{background:#1a9e5c;box-shadow:0 0 8px #1a9e5c;display:block}
+/* Mode lihat: sembunyikan semua kontrol yang mengubah data (statis maupun dinamis) */
+body.readonly [onclick^="delV("],
+body.readonly [onclick^="delCompany("],
+body.readonly [onclick^="openAddV("],
+body.readonly [onclick^="openEditV("],
+body.readonly [onclick^="openAddCompany("],
+body.readonly [onclick^="openStatus("],
+body.readonly [onclick^="saveStatus("],
+body.readonly [onclick^="saveAddCompany("],
+body.readonly [onclick^="saveProgress("],
+body.readonly [onclick^="saveSettings("],
+body.readonly [onclick^="resetData("],
+body.readonly [onclick^="importExcel("],
+body.readonly [onclick^="importTrans("],
+body.readonly [onclick^="importStatus("],
+body.readonly [onclick^="importLaporJual("],
+body.readonly [onclick^="clearHist("],
+body.readonly [onclick^="clearRiwayat("],
+body.readonly [onchange^="uploadBukti("],
+body.readonly #vSave,
+body.readonly #importFile,
+body.readonly #importTransFile,
+body.readonly #dmProgSel,
+body.readonly #dmBukti,
+body.readonly .spjtAdminOnly{ display:none !important; }
+/* Privasi: sembunyikan menu berisi data perusahaan/kendaraan/tunggakan sampai login,
+   kecuali Dashboard. Bukan pengaman mutlak (client-side), tapi mencegah tampilan
+   sekilas/tidak sengaja bagi pengunjung yang belum login. */
+body.readonly #sidebar .nav-link:not([data-page="dashboard"]) i{ opacity:.5 }
+body.readonly #sidebar .nav-link:not([data-page="dashboard"])::after{
+  content:"🔒"; margin-left:auto; padding-left:8px; opacity:.7; font-size:.8rem;
+}
+body.readonly #sidebar .nav-link:not([data-page="dashboard"]){ display:flex; align-items:center; opacity:.65; }
+/* Nav khusus admin saat mode lihat */
+body.readonly #sidebar .nav-link[data-page="impor"]{ display:none !important; }

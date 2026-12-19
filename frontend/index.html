@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPJT - Surat Peringatan Jatuh Tempo Pajak Kendaraan</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/datatables.net-bs5@1.13.8/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet">
+<link rel="stylesheet" href="css/01-app.css">
+</head>
+<body>
+<div id="demoBanner" style="position:fixed;right:16px;bottom:16px;max-width:360px;z-index:99999;background:#FFF4D6;color:#5A3D00;font:600 12.5px/1.45 system-ui,sans-serif;padding:9px 14px;border:1px solid #F0C36B;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.12)">🧪 VERSI DEMO PORTOFOLIO — seluruh perusahaan, nopol, dan nominal adalah data fiktif. Data tersimpan hanya di browser Anda.</div>
+
+<nav id="sidebar">
+  <div class="brand">
+    <span class="logo"><i class="bi bi-car-front-fill"></i></span>
+    <div>SPJT<small>Peringatan Jatuh Tempo PKB</small></div>
+  </div>
+  <div class="navlabel">Menu</div>
+  <a class="nav-link active" data-page="dashboard"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+  <a class="nav-link" data-page="perusahaan"><i class="bi bi-building"></i> Data Perusahaan</a>
+  <a class="nav-link" data-page="kendaraan"><i class="bi bi-truck"></i> Data Kendaraan</a>
+  <a class="nav-link" data-page="spjt"><i class="bi bi-calendar-check"></i> SPJT Hari Ini</a>
+  <a class="nav-link" data-page="statistik"><i class="bi bi-bar-chart-fill"></i> Statistik</a>
+  <a class="nav-link" data-page="profiling"><i class="bi bi-person-vcard"></i> Profiling</a>
+  <a class="nav-link" data-page="peta"><i class="bi bi-geo-alt-fill"></i> Peta Perusahaan</a>
+  <a class="nav-link" data-page="riwayat"><i class="bi bi-clock-history"></i> Riwayat SPJT</a>
+  <a class="nav-link" data-page="histori"><i class="bi bi-journal-text"></i> Histori Data</a>
+  <div class="navlabel">Data</div>
+  <a class="nav-link" data-page="impor"><i class="bi bi-box-arrow-in-down"></i> Import Data</a>
+  <a class="nav-link" data-page="ekspor"><i class="bi bi-box-arrow-up"></i> Export Data</a>
+  <div class="navlabel">Sistem</div>
+  <a class="nav-link" data-page="pengaturan"><i class="bi bi-gear-fill"></i> Pengaturan</a>
+</nav>
+
+<div id="main">
+  <div id="topbar">
+    <button id="topToggle" class="btn btn-sm btn-light"><i class="bi bi-list"></i></button>
+    <div class="title" id="pageTitle">Dashboard</div>
+    <div class="today"><i class="bi bi-calendar3"></i> <span id="todayStr"></span></div>
+  </div>
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <section class="page active" id="page-dashboard">
+      <div class="notif mb-3" id="notifBar"></div>
+      <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
+        <div class="form-check form-switch mb-0">
+          <input class="form-check-input" type="checkbox" id="togPot" onchange="renderKPI()">
+          <label class="form-check-label small fw-semibold" for="togPot">Kecualikan kendaraan mati &gt;5 tahun (tampilkan potensi riil)</label>
+        </div>
+        <span class="pill" id="potModeChip" style="display:none">Mode potensi riil aktif</span>
+      </div>
+      <div class="row g-3 mb-3">
+        <div class="col-md col-sm-6"><div class="stat-card d-flex align-items-center gap-3">
+          <div class="ic" style="background:var(--biru-muda);color:var(--biru)"><i class="bi bi-buildings"></i></div>
+          <div><div class="num" id="kpiPerusahaan">0</div><div class="lbl">Perusahaan SPJT hari ini</div></div>
+        </div></div>
+        <div class="col-md col-sm-6"><div class="stat-card d-flex align-items-center gap-3">
+          <div class="ic" style="background:#fdf3d6;color:#8a6400"><i class="bi bi-car-front"></i></div>
+          <div><div class="num" id="kpiKendaraan">0</div><div class="lbl">Total Kendaraan SPJT</div></div>
+        </div></div>
+        <div class="col-md col-sm-6"><div class="stat-card d-flex align-items-center gap-3">
+          <div class="ic" style="background:#fbe3e3;color:var(--merah)"><i class="bi bi-exclamation-octagon"></i></div>
+          <div><div class="num" id="kpiLewat">0</div><div class="lbl">Kendaraan lewat jatuh tempo</div></div>
+        </div></div>
+        <div class="col-md col-sm-6"><div class="stat-card d-flex align-items-center gap-3">
+          <div class="ic" style="background:#e4f7ec;color:var(--hijau)"><i class="bi bi-database"></i></div>
+          <div><div class="num" id="kpiTotal">0</div><div class="lbl">Total kendaraan terdata</div></div>
+        </div></div>
+        <div class="col-md col-sm-6"><div class="stat-card d-flex align-items-center gap-3">
+          <div class="ic" style="background:#dff5ec;color:#0d8a5f"><i class="bi bi-check2-circle"></i></div>
+          <div><div class="num" id="kpiBayar">0</div><div class="lbl">Sudah Bayar (periode berjalan)</div></div>
+        </div></div>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-lg-6"><div class="panel h-100"><div class="panel-head"><i class="bi bi-cash-coin"></i> Statistik Pembayaran PKB</div>
+          <div class="panel-body">
+            <div class="row g-2 text-center">
+              <div class="col-6 col-md"><div class="mini-stat"><div class="num" id="psPerus">0</div><div class="lbl">Total Perusahaan</div></div></div>
+              <div class="col-6 col-md"><div class="mini-stat"><div class="num" id="psTotal">0</div><div class="lbl">Total Kendaraan</div></div></div>
+              <div class="col-6 col-md"><div class="mini-stat"><div class="num" id="psSudah" style="color:#0d8a5f">0</div><div class="lbl">Sudah Bayar</div></div></div>
+              <div class="col-6 col-md"><div class="mini-stat"><div class="num" id="psAktif" style="color:#0d6efd">0</div><div class="lbl">Masih Aktif (Belum JT)</div></div></div>
+              <div class="col-6 col-md"><div class="mini-stat"><div class="num" id="psBelum" style="color:var(--merah)">0</div><div class="lbl">Belum Bayar</div></div></div>
+            </div>
+            <div class="mt-3">
+              <div class="d-flex justify-content-between small mb-1"><span>Persentase kepatuhan (Sudah Bayar + Belum Jatuh Tempo) : Kendaraan Terdata</span><b id="psRateLbl">0%</b></div>
+              <div class="progress" style="height:10px"><div class="progress-bar bg-success" id="psRateBar" style="width:0%"></div></div>
+            </div>
+            <div class="small mt-2" id="psNilai"></div>
+            <div class="form-text mt-1">Diperbarui otomatis setiap Import Transaksi Bulanan.</div>
+          </div></div></div>
+        <div class="col-lg-6"><div class="panel h-100"><div class="panel-head"><i class="bi bi-envelope-check"></i> Efektivitas SPJT</div>
+          <div class="panel-body">
+            <div class="row g-2 text-center">
+              <div class="col-4"><div class="mini-stat"><div class="num" id="efIssued">0</div><div class="lbl">Kendaraan Pernah Diberi SPJT</div></div></div>
+              <div class="col-4"><div class="mini-stat"><div class="num" id="efPaid" style="color:#0d8a5f">0</div><div class="lbl">Sudah Bayar Setelah SPJT</div></div></div>
+              <div class="col-4"><div class="mini-stat"><div class="num" id="efUnpaid" style="color:var(--merah)">0</div><div class="lbl">Masih Belum Bayar Setelah SPJT</div></div></div>
+            </div>
+            <div class="mt-3">
+              <div class="d-flex justify-content-between small mb-1"><span>Persentase keberhasilan SPJT</span><b id="efRateLbl">0%</b></div>
+              <div class="progress" style="height:10px"><div class="progress-bar" id="efRateBar" style="background:#0d8a5f;width:0%"></div></div>
+            </div>
+            <div class="mt-3">
+              <div class="small text-muted mb-1"><i class="bi bi-hourglass-split"></i> Lama Belum Bayar sejak SPJT Diterbitkan (dari yang masih belum bayar)</div>
+              <div class="row g-2 text-center">
+                <div class="col-4"><div class="mini-stat"><div class="num" id="agingBaru" style="font-size:1rem;color:#e0a800">0</div><div class="lbl">&lt; 1 bulan</div></div></div>
+                <div class="col-4"><div class="mini-stat"><div class="num" id="agingSedang" style="font-size:1rem;color:#e07800">0</div><div class="lbl">1&ndash;3 bulan</div></div></div>
+                <div class="col-4"><div class="mini-stat"><div class="num" id="agingLama" style="font-size:1rem;color:var(--merah)">0</div><div class="lbl">&gt; 3 bulan</div></div></div>
+              </div>
+            </div>
+            <div class="form-text mt-2">Riwayat penerbitan tersimpan otomatis saat Generate SPJT; pembayaran dibandingkan dengan tanggal penerbitan setiap Import Transaksi Bulanan.</div>
+          </div></div></div>
+      </div>
+
+      <div class="panel mb-3" id="panelPotensi">
+        <div class="panel-head"><i class="bi bi-bullseye"></i> Potensi Riil &mdash; setelah mengeluarkan kendaraan mati &gt;5 tahun
+          <span class="pill ms-1" id="potCutChip"></span></div>
+        <div class="panel-body">
+          <p class="text-muted small mb-3">Kendaraan yang masa PKB-nya berakhir lebih dari 5 tahun lalu dianggap tidak potensial untuk ditagih. Angka di bawah ini adalah gambaran yang lebih realistis dari potensi kendaraan yang <b>masih mungkin membayar</b>. Perbandingan ditampilkan berdampingan dengan angka total.</p>
+          <div class="row g-2 text-center">
+            <div class="col-6 col-md-3"><div class="mini-stat"><div class="num" id="potTotal" style="color:#0d6efd">0</div><div class="lbl">Kendaraan Potensial</div><div class="lbl text-muted" id="potTotalSub"></div></div></div>
+            <div class="col-6 col-md-3"><div class="mini-stat"><div class="num" id="potMati" style="color:#c0392b">0</div><div class="lbl">Dikeluarkan (mati &gt;5 th)</div><div class="lbl text-muted" id="potMatiSub"></div></div></div>
+            <div class="col-6 col-md-3"><div class="mini-stat"><div class="num" id="potSudah" style="color:#0d8a5f">0</div><div class="lbl">Sudah Bayar (potensial)</div></div></div>
+            <div class="col-6 col-md-3"><div class="mini-stat"><div class="num" id="potBelum" style="color:var(--merah)">0</div><div class="lbl">Belum Bayar (potensial)</div></div></div>
+          </div>
+          <div class="row g-2 text-center mt-1">
+            <div class="col-6 col-md-3"><div class="mini-stat"><div class="num" id="potAktif" style="color:#0d6efd">0</div><div class="lbl">Masih Aktif, Belum JT (potensial)</div></div></div>
+            <div class="col-6 col-md-3"><div class="mini-stat"><div class="num" id="potLewat" style="color:#8a6400">0</div><div class="lbl">Lewat JT (potensial)</div><div class="lbl text-muted" id="potLewatSub"></div></div></div>
+            <div class="col-6 col-md-3"><div class="mini-stat"><div class="num" id="potPerusSpjt">0</div><div class="lbl">Perusahaan SPJT</div></div></div>
+            <div class="col-6 col-md-3"><div class="mini-stat"><div class="num" id="potKendSpjt">0</div><div class="lbl">Kendaraan SPJT</div></div></div>
+            <div class="col-6 col-md-3"><div class="mini-stat"><div class="num" id="potNilai" style="color:#0d8a5f;font-size:1.05rem">-</div><div class="lbl"><b>Estimasi potensi</b> PKB / tahun (potensial)</div></div></div>
+          </div>
+          <div class="mt-3">
+            <div class="d-flex justify-content-between small mb-1"><span>Persentase kepatuhan (Sudah Bayar + Belum JT) : Kendaraan Terdata &mdash; <b>potensi riil</b></span><b id="potRateLbl">0%</b></div>
+            <div class="progress" style="height:12px"><div class="progress-bar bg-primary" id="potRateBar" style="width:0%"></div></div>
+            <div class="small text-muted mt-1" id="potRateCompare"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel mb-3" id="panelRealisasiSpjt">
+        <div class="panel-head"><i class="bi bi-patch-check"></i> Realisasi PKB dari Kendaraan yang Sudah Diberi SPJT (per Bulan)
+          <span class="ms-2 text-muted small">(hanya pembayaran yang terjadi setelah SPJT diterbitkan &mdash; bukan seluruh realisasi)</span>
+          <button class="btn btn-sm btn-biru ms-auto" onclick="exportRealisasiSpjt()"><i class="bi bi-download"></i> Export Excel</button></div>
+        <div class="panel-body">
+          <div class="row g-2 text-center mb-2">
+            <div class="col-6 col-md-4"><div class="mini-stat"><div class="num" id="rsTotalUang" style="font-size:1.05rem;color:#0d8a5f">-</div><div class="lbl">Total Realisasi dari SPJT</div></div></div>
+            <div class="col-6 col-md-4"><div class="mini-stat"><div class="num" id="rsTotalUnit" style="font-size:1.05rem;color:var(--biru)">-</div><div class="lbl">Total Unit (Bayar setelah SPJT)</div></div></div>
+            <div class="col-12 col-md-4"><div class="mini-stat"><div class="num" id="rsBulanIni" style="font-size:1rem">-</div><div class="lbl">Bulan Berjalan (unit &amp; nilai)</div><div class="small mt-1" id="rsGrowth"></div></div></div>
+          </div>
+          <canvas id="chartRealisasiSpjt" height="90"></canvas>
+          <table class="table table-sm table-striped mt-3" id="tblRealisasiSpjt" style="width:100%">
+            <thead><tr><th>Bulan</th><th class="text-center">Jumlah Unit</th><th class="text-end">Total Nominal</th><th class="text-end">Rata-rata / Unit</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div id="rsEmpty" class="text-muted small d-none">Belum ada kendaraan yang diberi SPJT dan tercatat bayar sesudahnya. Data akan muncul otomatis setelah SPJT diterbitkan (menu SPJT Hari Ini) dan pembayarannya diimpor (Import Transaksi Bulanan).</div>
+          <hr class="my-3">
+          <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
+            <b class="small"><i class="bi bi-trophy"></i> Ranking Perusahaan &mdash; Realisasi dari SPJT</b>
+            <select id="rsRankMonth" class="form-select form-select-sm" style="width:200px"></select>
+          </div>
+          <table class="table table-sm table-striped" id="tblRankingSpjt" style="width:100%">
+            <thead><tr><th style="width:40px">#</th><th>Perusahaan</th><th class="text-center">Jumlah Unit</th><th class="text-end">Total Nominal</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div id="rsRankEmpty" class="text-muted small d-none">Belum ada realisasi pada bulan ini.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <i class="bi bi-list-ul"></i> Daftar Perusahaan yang harus dibuatkan SPJT
+          <span class="pill ms-1" id="periodePill"></span>
+          <div class="ms-auto d-flex gap-2 flex-wrap">
+            <input type="text" id="searchDash" class="form-control form-control-sm" style="width:220px" placeholder="Cari perusahaan / no polisi / kecamatan">
+            <select id="filterKec" class="form-select form-select-sm" style="width:170px"><option value="">Semua Kecamatan</option></select>
+            <select id="filterBulan" class="form-select form-select-sm" style="width:170px"><option value="">Semua Bulan JT</option></select>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle" id="tblDash" style="width:100%">
+              <thead class="table-light"><tr>
+                <th>No</th><th>Nama Perusahaan</th><th>Kecamatan</th>
+                <th class="text-center">Total Kendaraan</th><th class="text-center">Kendaraan SPJT</th>
+                <th class="text-center">Status</th><th class="text-center">Aksi</th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DATA PERUSAHAAN -->
+    <section class="page" id="page-perusahaan">
+      <div class="panel"><div class="panel-head"><i class="bi bi-building"></i> Seluruh Perusahaan Terdata
+        <button class="btn btn-sm btn-biru ms-auto" onclick="openAddCompany()"><i class="bi bi-plus-lg"></i> Tambah Perusahaan</button></div>
+      <div class="panel-body"><div class="table-responsive">
+        <table class="table table-hover" id="tblPerusahaan" style="width:100%">
+          <thead class="table-light"><tr><th>No</th><th>Nama Perusahaan</th><th>Alamat Perusahaan</th><th>No. HP</th><th>Kecamatan</th>
+          <th class="text-center">Jumlah Kendaraan</th><th class="text-center">SPJT</th><th class="text-center">Aksi</th></tr></thead>
+          <tbody></tbody></table></div></div></div>
+    </section>
+
+    <!-- DATA KENDARAAN -->
+    <section class="page" id="page-kendaraan">
+      <div class="panel"><div class="panel-head"><i class="bi bi-truck"></i> Seluruh Kendaraan
+        <select id="fltPotensi" class="form-select form-select-sm ms-auto" style="width:auto" onchange="renderKendaraan()" title="Filter potensi berdasarkan akhir masa PKB">
+          <option value="">Semua Kendaraan</option>
+          <option value="p">Potensial (PKB berakhir &lt; 5 tahun)</option>
+          <option value="n">Tidak Potensial (mati &gt; 5 tahun)</option>
+        </select>
+        <button class="btn btn-sm btn-biru ms-2" onclick="openAddV()"><i class="bi bi-plus-lg"></i> Tambah Kendaraan</button>
+        <span class="mini-chip ms-2"><span class="dot belum"></span>Belum &nbsp;<span class="dot periode"></span>Periode &nbsp;<span class="dot lewat"></span>Lewat JT &nbsp;<span class="dot bayar"></span>Sudah Bayar</span>
+      </div>
+      <div class="panel-body"><div class="table-responsive">
+        <table class="table table-hover" id="tblKendaraan" style="width:100%">
+          <thead class="table-light"><tr><th>No Polisi</th><th>Perusahaan</th><th>Jenis</th><th>Merk</th>
+          <th>Model</th><th class="text-center">Tahun</th><th>Jatuh Tempo</th><th class="text-center">Pembayaran PKB</th><th class="text-center">Status</th><th class="text-center">Aksi</th></tr></thead>
+          <tbody></tbody></table></div></div></div>
+    </section>
+
+    <!-- SPJT HARI INI -->
+    <section class="page" id="page-spjt">
+      <div class="panel"><div class="panel-head"><i class="bi bi-calendar-check"></i> Kendaraan Masuk Periode SPJT
+        <span class="pill ms-1" id="periodePill2"></span></div>
+      <div class="panel-body"><div class="text-muted small mb-2"><i class="bi bi-info-circle"></i> Klik nama perusahaan untuk membuka detail &amp; langsung Generate SPJT (Word).</div><div class="table-responsive">
+        <table class="table table-hover" id="tblSpjt" style="width:100%">
+          <thead class="table-light"><tr><th>No Polisi</th><th>Perusahaan</th><th>Kecamatan</th><th>Merk</th>
+          <th>Model</th><th class="text-center">Tahun</th><th>Jatuh Tempo</th><th class="text-center">Sisa Hari</th>
+          <th class="text-center">Kendaraan/Perusahaan</th><th class="text-center">Tunggakan</th></tr></thead>
+          <tbody></tbody></table></div></div></div>
+    </section>
+
+    <!-- STATISTIK -->
+    <section class="page" id="page-statistik">
+      <div class="alert alert-light border small mb-3 mb-lg-0" style="margin-bottom:1rem!important">
+        <i class="bi bi-info-circle"></i> Seluruh angka pada halaman Statistik dihitung <b>hanya untuk kendaraan potensial</b> &mdash; kendaraan aktif yang masa PKB-nya berakhir kurang dari 5 tahun lalu. Kendaraan mati &gt;5 tahun dan yang berstatus dijual/mutasi tidak dihitung.
+      </div>
+      <div class="row g-3">
+        <div class="col-lg-12"><div class="panel"><div class="panel-head"><i class="bi bi-cash-coin"></i> Estimasi Potensi PKB Tertagih (Tunggakan)
+          <span class="ms-2 text-muted small">berdasarkan tarif per tahun pajak &amp; jumlah tahun menunggak</span></div>
+          <div class="panel-body">
+            <div class="row g-2 text-center">
+              <div class="col-6 col-lg-3"><div class="mini-stat"><div class="num" id="potTungTotal" style="font-size:1.05rem;color:#0d8a5f">-</div><div class="lbl">Total Potensi Tunggakan</div></div></div>
+              <div class="col-6 col-lg-3"><div class="mini-stat"><div class="num" id="potTungLama" style="font-size:1rem;color:#8a6400">-</div><div class="lbl">Porsi tarif lama (1,75%)</div></div></div>
+              <div class="col-6 col-lg-3"><div class="mini-stat"><div class="num" id="potTungBaru" style="font-size:1rem;color:#0d6efd">-</div><div class="lbl">Porsi tarif baru (0,8%)</div></div></div>
+              <div class="col-6 col-lg-3"><div class="mini-stat"><div class="num" id="potTungAnnual" style="font-size:1rem">-</div><div class="lbl">Estimasi PKB / Tahun (berjalan)</div></div></div>
+            </div>
+            <div class="form-text mt-2" id="potTungNote"></div>
+          </div></div></div>
+        <div class="col-lg-6"><div class="panel"><div class="panel-head"><i class="bi bi-buildings"></i> Perusahaan SPJT per Bulan (12 bulan ke depan)</div>
+          <div class="panel-body"><canvas id="chartPerusahaan" height="140"></canvas></div></div></div>
+        <div class="col-lg-6"><div class="panel"><div class="panel-head"><i class="bi bi-car-front"></i> Kendaraan SPJT per Bulan</div>
+          <div class="panel-body"><canvas id="chartKendaraan" height="140"></canvas></div></div></div>
+        <div class="col-lg-12"><div class="panel"><div class="panel-head"><i class="bi bi-calendar3"></i> Kendaraan Jatuh Tempo per Bulan (Januari–Desember)
+          <span class="ms-2 text-muted small">(seluruh kendaraan terdata berdasarkan bulan jatuh tempo PKB, tanpa melihat status bayar)</span></div>
+          <div class="panel-body"><canvas id="chartJT" height="90"></canvas></div></div></div>
+        <div class="col-lg-12"><div class="panel"><div class="panel-head"><i class="bi bi-graph-up-arrow"></i> Nilai PKB Jatuh Tempo per Bulan (Januari–Desember)
+          <span class="ms-2 text-muted small">(total nilai PKB seluruh kendaraan menurut bulan jatuh tempo; kendaraan tanpa nilai memakai rata-rata sebagai estimasi)</span></div>
+          <div class="panel-body">
+            <div class="row g-2 text-center mb-2">
+              <div class="col-6 col-md-4"><div class="mini-stat"><div class="num" id="jtvTotal" style="font-size:1rem;color:#0d8a5f">-</div><div class="lbl">Total Nilai PKB Jatuh Tempo Setahun</div></div></div>
+              <div class="col-6 col-md-4"><div class="mini-stat"><div class="num" id="jtvPeak" style="font-size:1rem;color:var(--biru)">-</div><div class="lbl">Bulan Tertinggi</div></div></div>
+              <div class="col-12 col-md-4"><div class="mini-stat"><div class="num" id="jtvReal" style="font-size:1rem">-</div><div class="lbl">Porsi Nilai Riil (bukan estimasi)</div></div></div>
+            </div>
+            <canvas id="chartJTV" height="90"></canvas>
+            <div class="form-text">Bagian gelap = nilai PKB riil dari transaksi; bagian terang = estimasi untuk kendaraan yang belum memiliki nilai. Otomatis diperbarui setiap Import Transaksi Bulanan.</div>
+          </div></div></div>
+        <div class="col-lg-12"><div class="panel"><div class="panel-head"><i class="bi bi-coin"></i> Statistik Nilai Transaksi PKB
+          <span class="ms-2 text-muted small">(dari nominal PKB pada data transaksi yang diimpor)</span></div>
+          <div class="panel-body">
+            <div class="row g-2 text-center mb-3">
+              <div class="col-6 col-md"><div class="mini-stat"><div class="num" id="pkTotal" style="font-size:1rem">-</div><div class="lbl">Total Nilai PKB Dibayar</div></div></div>
+              <div class="col-6 col-md"><div class="mini-stat"><div class="num" id="pkAvgV" style="font-size:1rem">-</div><div class="lbl">Rata-rata / Kendaraan</div></div></div>
+              <div class="col-6 col-md"><div class="mini-stat"><div class="num" id="pkAvgC" style="font-size:1rem">-</div><div class="lbl">Rata-rata / Perusahaan</div></div></div>
+              <div class="col-6 col-md"><div class="mini-stat"><div class="num" id="pkMax" style="font-size:1rem;color:#0d8a5f">-</div><div class="lbl">Nilai Tertinggi</div></div></div>
+              <div class="col-6 col-md"><div class="mini-stat"><div class="num" id="pkMin" style="font-size:1rem;color:var(--merah)">-</div><div class="lbl">Nilai Terendah</div></div></div>
+            </div>
+            <div id="pkEmpty" class="text-muted small d-none">Belum ada data nominal PKB. Nominal akan terisi otomatis saat file transaksi bulanan yang memuat kolom nominal (mis. <code>pokok_pkb</code> / <code>nominal_pkb</code>) diimpor.</div>
+            <canvas id="chartDistPKB" height="80"></canvas>
+            <div class="form-text">Distribusi jumlah kendaraan menurut rentang nilai PKB (kecil, sedang, besar) sebagai dasar analisis potensi penerimaan.</div>
+          </div></div></div>
+        <div class="col-lg-12"><div class="panel"><div class="panel-head"><i class="bi bi-cash-stack"></i> Estimasi Potensi PKB per Bulan
+          <span class="ms-2 text-muted small">(estimasi = basis pajak per kendaraan × tarif berjalan; basis diturunkan dari nominal PKB pokok yang pernah dibayar)</span></div>
+          <div class="panel-body"><canvas id="chartPKB" height="90"></canvas></div></div></div>
+        <div class="col-lg-12"><div class="panel"><div class="panel-head"><i class="bi bi-receipt"></i> Realisasi PKB per Bulan (Aktual)
+          <span class="ms-2 text-muted small">(berdasarkan tanggal bayar riil pada data transaksi yang diimpor &mdash; bukan estimasi)</span>
+          <button class="btn btn-sm btn-biru ms-auto" onclick="exportRealisasi()"><i class="bi bi-download"></i> Export Excel</button></div>
+          <div class="panel-body">
+            <div class="row g-2 text-center mb-2">
+              <div class="col-6 col-md-4"><div class="mini-stat"><div class="num" id="realTotalUang" style="font-size:1.05rem;color:#0d8a5f">-</div><div class="lbl">Total Realisasi (semua bulan)</div></div></div>
+              <div class="col-6 col-md-4"><div class="mini-stat"><div class="num" id="realTotalUnit" style="font-size:1.05rem;color:var(--biru)">-</div><div class="lbl">Total Unit Terbayar</div></div></div>
+              <div class="col-12 col-md-4"><div class="mini-stat"><div class="num" id="realBulanIni" style="font-size:1rem">-</div><div class="lbl">Bulan Berjalan (unit &amp; nilai)</div><div class="small mt-1" id="realGrowth"></div></div></div>
+            </div>
+            <canvas id="chartRealisasi" height="90"></canvas>
+            <table class="table table-sm table-striped mt-3" id="tblRealisasi" style="width:100%">
+              <thead><tr><th>Bulan</th><th class="text-center">Jumlah Unit</th><th class="text-end">Total Nominal</th><th class="text-end">Rata-rata / Unit</th></tr></thead>
+              <tbody></tbody>
+            </table>
+            <div id="realEmpty" class="text-muted small d-none">Belum ada data transaksi bulanan yang diimpor. Impor file transaksi di menu Import Data untuk mengisi realisasi ini.</div>
+          </div></div></div>
+      </div>
+    </section>
+
+    <!-- PETA -->
+    <section class="page" id="page-peta">
+      <div class="panel"><div class="panel-head"><i class="bi bi-geo-alt-fill"></i> Peta Sebaran Perusahaan Terdaftar (seluruh perusahaan, per kecamatan)
+        <span class="ms-auto mini-chip"><span class="dot lewat"></span>Ada lewat JT &nbsp;<span class="dot periode"></span>Ada periode SPJT</span></div>
+      <div class="panel-body"><div id="map"></div>
+        <p class="text-muted small mt-2 mb-0">Menampilkan seluruh perusahaan terdaftar yang punya kendaraan aktif (bukan hanya yang sudah pernah diberi SPJT), dikelompokkan per kecamatan berdasarkan alamat. Klik marker untuk melihat daftar nama perusahaan di wilayah tsb — klik nama perusahaan untuk membuka detail, atau ikon peta untuk membuka lokasi di Google Maps. Berguna untuk mengatur rute pengantaran SPJT ke wilayah yang berdekatan.</p>
+      </div></div>
+    </section>
+
+    <!-- RIWAYAT -->
+    <section class="page" id="page-riwayat">
+      <div class="panel"><div class="panel-head"><i class="bi bi-clock-history"></i> Riwayat Penerbitan SPJT
+        <button class="btn btn-sm btn-outline-danger ms-auto" onclick="clearRiwayat()"><i class="bi bi-trash"></i> Bersihkan</button></div>
+      <div class="panel-body"><div class="table-responsive">
+        <table class="table table-hover" id="tblRiwayat" style="width:100%">
+          <thead class="table-light"><tr><th>No. Draft</th><th>Perusahaan</th><th>Periode</th>
+          <th class="text-center">Jml Kendaraan</th><th>Tanggal Terbit</th><th>Oleh</th><th class="text-center">Progres</th></tr></thead>
+          <tbody></tbody></table></div></div></div>
+    </section>
+
+    <!-- HISTORI DATA -->
+    <section class="page" id="page-histori">
+      <div class="row g-3 mb-3">
+        <div class="col-md-4"><div class="stat-card d-flex align-items-center gap-3">
+          <div class="ic" style="background:var(--biru-muda);color:var(--biru)"><i class="bi bi-database-check"></i></div>
+          <div><div class="num" id="hKendaraanAktif">0</div><div class="lbl">Kendaraan aktif</div></div></div></div>
+        <div class="col-md-4"><div class="stat-card d-flex align-items-center gap-3">
+          <div class="ic" style="background:#eceff4;color:#5b6472"><i class="bi bi-box-arrow-right"></i></div>
+          <div><div class="num" id="hKendaraanKeluar">0</div><div class="lbl">Kendaraan keluar / non-aktif (histori)</div></div></div></div>
+        <div class="col-md-4"><div class="stat-card d-flex align-items-center gap-3">
+          <div class="ic" style="background:#e4f7ec;color:var(--hijau)"><i class="bi bi-building"></i></div>
+          <div><div class="num" id="hPerusahaan">0</div><div class="lbl">Total perusahaan terdata</div></div></div></div>
+      </div>
+      <div class="panel mb-3"><div class="panel-head"><i class="bi bi-journal-text"></i> Log Perubahan Data
+        <button class="btn btn-sm btn-outline-danger ms-auto" onclick="clearHist()"><i class="bi bi-trash"></i> Bersihkan Log</button></div>
+        <div class="panel-body"><div class="table-responsive">
+          <table class="table table-hover table-sm" id="tblHist" style="width:100%">
+            <thead class="table-light"><tr><th style="width:170px">Waktu</th><th style="width:150px">Aksi</th><th>Keterangan</th><th style="width:160px">Oleh</th></tr></thead>
+            <tbody></tbody></table></div></div></div>
+      <div class="panel"><div class="panel-head"><i class="bi bi-archive"></i> Kendaraan Keluar / Non-aktif (tetap tersimpan sebagai histori)</div>
+        <div class="panel-body"><div class="table-responsive">
+          <table class="table table-hover table-sm" id="tblKeluar" style="width:100%">
+            <thead class="table-light"><tr><th>No Polisi</th><th>Perusahaan</th><th>Merk / Model</th><th>Status</th><th>Keterangan</th><th>Diperbarui</th><th class="text-center">Aksi</th></tr></thead>
+            <tbody></tbody></table></div></div></div>
+    </section>
+
+    <!-- PENGATURAN -->
+    <section class="page" id="page-pengaturan">
+      <div class="row g-3">
+        <div class="col-lg-6"><div class="panel"><div class="panel-head"><i class="bi bi-pen"></i> Penanda Tangan Surat</div>
+          <div class="panel-body">
+            <div class="mb-2"><label class="form-label small mb-1">Kota (untuk "Samarinda, tanggal")</label><input class="form-control" id="setKota"></div>
+            <div class="mb-2"><label class="form-label small mb-1">Jabatan penanda tangan (mis. Plt. Kepala)</label><input class="form-control" id="setJabatan"></div>
+            <div class="mb-2"><label class="form-label small mb-1">Nama penanda tangan</label><input class="form-control" id="setPejabat"></div>
+            <div class="mb-2"><label class="form-label small mb-1">Pangkat / Golongan</label><input class="form-control" id="setPangkat"></div>
+            <div class="mb-2"><label class="form-label small mb-1">NIP</label><input class="form-control" id="setNip"></div>
+          </div></div></div>
+        <div class="col-lg-6"><div class="panel"><div class="panel-head"><i class="bi bi-sliders"></i> Parameter Surat</div>
+          <div class="panel-body">
+            <div class="mb-2"><label class="form-label small mb-1">Format Nomor Surat</label>
+              <input class="form-control" id="setNomor"><div class="form-text">Tidak dipakai otomatis &mdash; Nomor Surat pada dokumen Word selalu tercetak <code>${nomor_naskah}</code> untuk diisi manual oleh agendaris.</div></div>
+            <div class="mb-2"><label class="form-label small mb-1">Sifat</label><input class="form-control" id="setSifat"></div>
+            <div class="mb-2"><label class="form-label small mb-1">Hal / Perihal</label><input class="form-control" id="setHal">
+              <div class="form-text">Tidak dipakai otomatis &mdash; Hal pada dokumen Word selalu tercetak <code>${hal}</code> untuk diisi manual.</div></div>
+            <div class="mb-2"><label class="form-label small mb-1">Tarif PKB baru &mdash; masa pajak sejak tanggal batas (%)</label>
+              <input type="number" step="0.001" class="form-control" id="setTarifBaru"><div class="form-text">Contoh: 0.8 untuk 0,8%</div></div>
+            <div class="mb-2"><label class="form-label small mb-1">Tarif PKB lama &mdash; masa pajak sebelum tanggal batas (%)</label>
+              <input type="number" step="0.001" class="form-control" id="setTarifLama"><div class="form-text">Contoh: 1.75 untuk 1,75%</div></div>
+            <div class="mb-2"><label class="form-label small mb-1">Tanggal batas pemberlakuan tarif baru</label>
+              <input type="date" class="form-control" id="setTarifCutoff"><div class="form-text">Masa pajak yang jatuh pada/sesudah tanggal ini memakai tarif baru.</div></div>
+            <div class="mb-2"><label class="form-label small mb-1">Estimasi tarif PKB rata-rata / kendaraan &mdash; grafik lama (Rp)</label>
+              <input type="number" class="form-control" id="setTarif"></div>
+            <button class="btn btn-biru" onclick="saveSettings()"><i class="bi bi-save"></i> Simpan Pengaturan</button>
+          </div></div>
+          <div class="panel mt-3"><div class="panel-head"><i class="bi bi-file-earmark-word"></i> Isi Surat SPJT (Peringatan)
+            <span class="ms-2 text-muted small">dipakai saat toggle STPD dimatikan</span></div>
+            <div class="panel-body">
+              <div class="mb-2"><label class="form-label small mb-1">Paragraf 1 &mdash; Pemberitahuan</label><textarea class="form-control" id="setIsi1" rows="4"></textarea></div>
+              <div class="mb-2"><label class="form-label small mb-1">Paragraf 2 &mdash; Cara Cek &amp; Bayar</label><textarea class="form-control" id="setIsi2" rows="3"></textarea></div>
+              <div class="mb-2"><label class="form-label small mb-1">Paragraf 3 &mdash; Konfirmasi/Sanggahan</label><textarea class="form-control" id="setIsi3" rows="4"></textarea></div>
+              <div class="mb-2"><label class="form-label small mb-1">Penutup</label><textarea class="form-control" id="setPenutup" rows="2"></textarea></div>
+              <div class="form-text mb-2">Catatan: tautan pada Paragraf 2 akan tercetak sebagai teks biasa (tidak lagi bisa diklik), karena paragraf ini sekarang bisa diedit bebas.</div>
+              <button class="btn btn-biru" onclick="saveSettings()"><i class="bi bi-save"></i> Simpan Pengaturan</button>
+            </div></div>
+          <div class="panel mt-3"><div class="panel-head"><i class="bi bi-file-earmark-word"></i> Isi Surat STPD (Tagihan)
+            <span class="ms-2 text-muted small">dipakai saat toggle STPD dinyalakan &mdash; hanya kendaraan lewat jatuh tempo</span></div>
+            <div class="panel-body">
+              <div class="mb-2"><label class="form-label small mb-1">Format Nomor Surat STPD</label>
+                <input class="form-control" id="setStpdNomor"><div class="form-text">Tidak dipakai otomatis &mdash; Nomor Surat pada dokumen Word selalu tercetak <code>${nomor_naskah}</code> untuk diisi manual oleh agendaris.</div></div>
+              <div class="mb-2"><label class="form-label small mb-1">Sifat</label><input class="form-control" id="setStpdSifat"></div>
+              <div class="mb-2"><label class="form-label small mb-1">Hal / Perihal</label><input class="form-control" id="setStpdHal">
+                <div class="form-text">Tidak dipakai otomatis &mdash; Hal pada dokumen Word selalu tercetak <code>${hal}</code> untuk diisi manual.</div></div>
+              <div class="mb-2"><label class="form-label small mb-1">Paragraf 1 &mdash; Tagihan</label><textarea class="form-control" id="setStpdIsi1" rows="4"></textarea></div>
+              <div class="mb-2"><label class="form-label small mb-1">Paragraf 2 &mdash; Cara Cek &amp; Bayar</label><textarea class="form-control" id="setStpdIsi2" rows="3"></textarea></div>
+              <div class="mb-2"><label class="form-label small mb-1">Paragraf 3 &mdash; Konfirmasi/Sanggahan</label><textarea class="form-control" id="setStpdIsi3" rows="4"></textarea></div>
+              <div class="mb-2"><label class="form-label small mb-1">Penutup</label><textarea class="form-control" id="setStpdPenutup" rows="2"></textarea></div>
+              <button class="btn btn-biru" onclick="saveSettings()"><i class="bi bi-save"></i> Simpan Pengaturan</button>
+            </div></div>
+          <div class="panel mt-3"><div class="panel-head"><i class="bi bi-file-earmark-arrow-up"></i> Impor &amp; Ekspor Data</div>
+          <div class="panel-body">
+            <p class="text-muted small mb-0">Fitur impor database master, impor transaksi bulanan, dan ekspor data kini tersedia pada menu <b>Import Data</b> dan <b>Export Data</b> di sisi kiri.</p>
+          </div></div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- PROFILING -->
+    <section class="page" id="page-profiling">
+      <div class="row g-2 text-center mb-3">
+        <div class="col-6 col-md"><div class="mini-stat"><div class="num" id="prComp">0</div><div class="lbl">Total Perusahaan</div></div></div>
+        <div class="col-6 col-md"><div class="mini-stat"><div class="num" id="prVeh">0</div><div class="lbl">Total Kendaraan</div></div></div>
+        <div class="col-6 col-md"><div class="mini-stat"><div class="num" id="prVehNom">0</div><div class="lbl">Kendaraan Bernilai PKB</div></div></div>
+        <div class="col-6 col-md"><div class="mini-stat"><div class="num" id="prNilai" style="font-size:.95rem;color:#0d8a5f">-</div><div class="lbl">Total Nilai PKB (riil)</div></div></div>
+        <div class="col-6 col-md"><div class="mini-stat"><div class="num" id="prEst" style="font-size:.95rem;color:var(--biru)">-</div><div class="lbl">Estimasi Total PKB / Tahun</div></div></div>
+      </div>
+      <div class="row g-2 text-center mb-3" id="rowKepatuhan">
+        <div class="col-6 col-md"><div class="mini-stat"><div class="num" id="krSangat" style="color:#0d8a5f">0</div><div class="lbl">Sangat Patuh</div></div></div>
+        <div class="col-6 col-md"><div class="mini-stat"><div class="num" id="krPatuh" style="color:#1554c0">0</div><div class="lbl">Patuh</div></div></div>
+        <div class="col-6 col-md"><div class="mini-stat"><div class="num" id="krCukup" style="color:#e0a800">0</div><div class="lbl">Cukup Patuh</div></div></div>
+        <div class="col-6 col-md"><div class="mini-stat"><div class="num" id="krKurang" style="color:#e07800">0</div><div class="lbl">Kurang Patuh</div></div></div>
+        <div class="col-6 col-md"><div class="mini-stat"><div class="num" id="krTidak" style="color:var(--merah)">0</div><div class="lbl">Tidak Patuh</div></div></div>
+      </div>
+      <div class="panel"><div class="panel-head"><i class="bi bi-person-vcard"></i> Profil Perusahaan &amp; Estimasi Pajak
+        <select id="filterPatuh" class="form-select form-select-sm ms-auto" style="width:200px" onchange="renderProfiling()">
+          <option value="">Semua Kategori Kepatuhan</option>
+          <option value="Sangat Patuh">Sangat Patuh</option>
+          <option value="Patuh">Patuh</option>
+          <option value="Cukup Patuh">Cukup Patuh</option>
+          <option value="Kurang Patuh">Kurang Patuh</option>
+          <option value="Tidak Patuh">Tidak Patuh</option>
+        </select>
+        <button class="btn btn-sm btn-biru" onclick="exportProfiling()"><i class="bi bi-download"></i> Export Excel</button></div>
+        <div class="panel-body">
+          <p class="text-muted small mb-2">Nilai PKB riil diambil dari nominal transaksi terbaru tiap kendaraan. Estimasi PKB per Tahun dihitung dari basis pajak (NJKB × bobot) × tarif berjalan; basis diturunkan dari nominal PKB pokok yang pernah dibayar (Cara B), dan untuk kendaraan tanpa nominal dipakai rata-rata NJKB per jenis. Kolom Estimasi Potensi Tunggakan menjumlahkan PKB seluruh tahun pajak yang belum terbayar dengan tarif per tahun (0,8% sejak 5 Jan 2025, 1,75% sebelumnya). Kolom Kepatuhan = persentase kendaraan aktif perusahaan yang sudah bayar atau belum jatuh tempo, diurutkan dari yang paling patuh.</p>
+          <div class="table-responsive">
+          <table class="table table-sm table-hover" id="tblProfil" style="width:100%">
+            <thead class="table-light"><tr><th>No</th><th>Perusahaan</th><th>Alamat</th>
+            <th class="text-center">Jml Kendaraan</th><th class="text-center">Bernilai PKB</th>
+            <th class="text-center">Total Nilai PKB (riil)</th><th class="text-center">Rata-rata / Kendaraan</th>
+            <th class="text-center">Estimasi Total PKB / Tahun</th><th class="text-center">Kepatuhan</th></tr></thead>
+            <tbody></tbody></table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- IMPORT DATA -->
+    <section class="page" id="page-impor">
+      <div class="row g-3">
+        <div class="col-lg-6">
+          <div class="panel h-100"><div class="panel-head"><i class="bi bi-database-up"></i> A. Import Database Master</div>
+          <div class="panel-body">
+            <p class="text-muted small">Unggah file Excel master perusahaan &amp; kendaraan (sheet <b>db</b>, kolom sama seperti sumber). Kendaraan dengan Nomor Polisi yang <b>sudah ada</b> akan <b>diperbarui</b> (tidak diduplikasi); Nomor Polisi <b>baru</b> akan <b>ditambahkan</b>; Nomor Polisi yang <b>hilang</b> dari data terbaru dicatat sebagai <b>Non-aktif</b> namun tetap tersimpan sebagai histori. Data pembayaran/transaksi tidak ikut tertimpa.</p>
+            <input type="file" class="form-control mb-2" id="importFile" accept=".xlsx,.xls">
+            <button class="btn btn-biru" onclick="importExcel()"><i class="bi bi-upload"></i> Impor Master</button>
+            <button class="btn btn-outline-secondary ms-2" onclick="resetData()"><i class="bi bi-arrow-counterclockwise"></i> Kembalikan Data Asli</button>
+            <div id="importMsg" class="small mt-2"></div>
+          </div></div>
+        </div>
+        <div class="col-lg-6">
+          <div class="panel h-100"><div class="panel-head"><i class="bi bi-receipt-cutoff"></i> B. Import Transaksi Bulanan (Samsat)</div>
+          <div class="panel-body">
+            <p class="text-muted small">Unggah file Excel (.xlsx) data pembayaran PKB bulanan dari Samsat. Data transaksi <b>tidak menggantikan</b> database master &mdash; sistem mencocokkan lewat <b>Nomor Polisi</b>, lalu memperbarui status kendaraan menjadi <b>Sudah Bayar / Belum Bayar</b> beserta <b>Tanggal Bayar</b>, <b>Masa Pajak</b>, dan <b>Nominal PKB</b> (bila tersedia). Riwayat pembayaran tiap kendaraan tersimpan permanen. Nopol yang belum ada di master namun pemiliknya adalah <b>perusahaan terdaftar</b> akan otomatis <b>ditambahkan ke database master</b>; nopol milik pihak lain (perorangan/di luar daftar) diabaikan. Boleh memilih beberapa file sekaligus.</p>
+            <input type="file" class="form-control mb-2" id="importTransFile" accept=".xlsx,.xls" multiple>
+            <button class="btn btn-biru" onclick="importTrans()"><i class="bi bi-upload"></i> Impor Transaksi</button>
+            <div id="importTransMsg" class="small mt-2"></div>
+          </div></div>
+        </div>
+      </div>
+      <div class="panel mt-3"><div class="panel-head"><i class="bi bi-toggles"></i> C. Import Perubahan Status Kendaraan</div>
+        <div class="panel-body">
+          <p class="text-muted small">Unggah file Excel (.xlsx) berisi perubahan status kendaraan hasil pendataan lapangan (mis. <b>Dijual</b>, <b>Mutasi</b>, <b>Ganti Nopol</b>, <b>Non-aktif</b>, atau kembali <b>Aktif</b>). Sistem mencocokkan lewat <b>Nomor Polisi</b>, lalu memperbarui status &amp; keterangannya &mdash; kendaraan non-aktif otomatis dikeluarkan dari jumlah kendaraan perusahaan namun tetap tersimpan sebagai riwayat. Kolom minimal: <b>No Polisi</b> dan <b>Status</b> (opsional <b>Keterangan</b>). Nilai status yang diterima: Aktif, Dijual, Mutasi, Ganti Nopol, Non-aktif. Unduh template lewat tombol <i>Export Perubahan Status</i> di menu Export Data.</p>
+          <input type="file" class="form-control mb-2" id="importStatusFile" accept=".xlsx,.xls">
+          <button class="btn btn-biru" onclick="importStatus()"><i class="bi bi-upload"></i> Impor Perubahan Status</button>
+          <div id="importStatusMsg" class="small mt-2"></div>
+        </div>
+      </div>
+      <div class="panel mt-3"><div class="panel-head"><i class="bi bi-tag"></i> D. Import Lapor Jual (Konfirmasi Kepemilikan)</div>
+        <div class="panel-body">
+          <p class="text-muted small">Unggah file Excel <b>Lapor Jual</b> (hasil konfirmasi ulang ke wajib pajak yang memiliki lebih dari satu kendaraan). Sistem membaca kolom <b>NOPOL</b> dan <b>KETERANGAN</b> (mendukung format lama <i>maupun</i> format bulanan terbaru, serta variasi/typo seperti <i>DIUAL</i>). Nopol berstatus <b>DIJUAL</b> akan <b>dikeluarkan dari daftar kendaraan aktif pemilik</b> (tetap tersimpan sebagai riwayat &amp; bisa diaktifkan kembali); nopol berstatus <b>DIMILIKI</b> dipastikan tetap/aktif kembali. Pencocokan memakai Nomor Polisi lintas-format (mis. <code>KT 8154 NJ</code> = <code>KTNJ 8154</code>). Nopol di luar master diabaikan. Boleh memilih beberapa file sekaligus, dan aman diulang untuk file lapor jual baru.</p>
+          <input type="file" class="form-control mb-2" id="importLaporJualFile" accept=".xlsx,.xls" multiple>
+          <button class="btn btn-biru" onclick="importLaporJual()"><i class="bi bi-upload"></i> Impor Lapor Jual</button>
+          <div id="importLaporJualMsg" class="small mt-2"></div>
+        </div>
+      </div>
+      <div class="panel mt-3"><div class="panel-head"><i class="bi bi-clock-history"></i> E. Import Riwayat Penerbitan SPJT (Pemulihan Data)</div>
+        <div class="panel-body">
+          <p class="text-muted small">Unggah file Excel (.xlsx) untuk memulihkan atau menggabungkan riwayat penerbitan SPJT &mdash; dipakai bila data riwayat hilang/tertimpa di perangkat/awan, atau untuk mengimpor catatan penerbitan dari sumber lain. Mendukung <b>dua format</b>:</p>
+          <ul class="text-muted small">
+            <li><b>Format lengkap</b> (hasil <i>Export Riwayat Penerbitan</i> di menu ini) &mdash; kolom Perusahaan, Kode Periode, Nomor Surat, dll. 1 baris = 1 entri riwayat.</li>
+            <li><b>Format daftar kendaraan per baris</b> &mdash; kolom <b>No Polisi</b>, Merk/Model, Tahun, Jatuh Tempo, dan <b>Tanggal Terbit</b>, tanpa kolom Perusahaan. Perusahaan <b>otomatis dideteksi</b> dari database master lewat Nomor Polisi, lalu baris-barisnya dikelompokkan per perusahaan &amp; bulan Tanggal Terbit menjadi entri riwayat.</li>
+          </ul>
+          <p class="text-muted small">Pencocokan entri riwayat memakai <b>Perusahaan + Periode (bulan Tanggal Terbit)</b>: entri yang sudah ada akan <b>diperbarui</b> (nomor surat, jumlah, tanggal, daftar nopol digabung), entri yang belum ada akan <b>ditambahkan</b>. Status progres ikut dipulihkan bila kolomnya terisi. Nomor polisi yang tidak dikenali database master akan dilewati dan dilaporkan jumlahnya. Data lain (master kendaraan, transaksi pembayaran) tidak terpengaruh, dan <b>format Export Riwayat Penerbitan tetap sama seperti sebelumnya</b>.</p>
+          <input type="file" class="form-control mb-2" id="importRiwayatFile" accept=".xlsx,.xls">
+          <button class="btn btn-biru" onclick="importRiwayat()"><i class="bi bi-upload"></i> Impor Riwayat Penerbitan</button>
+          <div id="importRiwayatMsg" class="small mt-2"></div>
+        </div>
+      </div>
+      <div class="panel mt-3">
+        <div class="panel-head"><i class="bi bi-clock-history"></i> Riwayat Transaksi Pembayaran
+          <span class="pill ms-1" id="transCountPill">0 transaksi</span></div>
+        <div class="panel-body"><div class="table-responsive">
+          <table class="table table-sm table-hover" id="tblTrans" style="width:100%">
+            <thead class="table-light"><tr><th>No Polisi</th><th>Perusahaan</th><th>Tgl Bayar</th>
+            <th>Masa Pajak</th><th class="text-center">Nominal PKB</th><th>Sumber</th><th>Diimpor</th></tr></thead>
+            <tbody></tbody></table>
+        </div></div>
+      </div>
+    </section>
+
+    <!-- EXPORT DATA -->
+    <section class="page" id="page-ekspor">
+      <div class="panel"><div class="panel-head"><i class="bi bi-box-arrow-up"></i> Export Data ke Excel</div>
+        <div class="panel-body">
+          <p class="text-muted small">Semua ekspor menghasilkan file Excel (.xlsx) yang langsung terunduh.</p>
+          <div class="row g-3">
+            <div class="col-md-6 col-xl-4"><div class="stat-card">
+              <div class="fw-semibold mb-1"><i class="bi bi-database"></i> Database Master</div>
+              <div class="text-muted small mb-2">Seluruh kendaraan &amp; perusahaan berikut status kendaraan, status bayar, tanggal bayar, masa pajak, dan nominal PKB.</div>
+              <button class="btn btn-sm btn-biru" onclick="exportMaster()"><i class="bi bi-download"></i> Export Master</button>
+            </div></div>
+            <div class="col-md-6 col-xl-4"><div class="stat-card">
+              <div class="fw-semibold mb-1"><i class="bi bi-receipt"></i> Data Transaksi</div>
+              <div class="text-muted small mb-2">Seluruh riwayat transaksi pembayaran PKB yang pernah diimpor/tercatat.</div>
+              <button class="btn btn-sm btn-biru" onclick="exportTrans()"><i class="bi bi-download"></i> Export Transaksi</button>
+            </div></div>
+            <div class="col-md-6 col-xl-4"><div class="stat-card">
+              <div class="fw-semibold mb-1"><i class="bi bi-envelope-exclamation"></i> Hasil SPJT</div>
+              <div class="text-muted small mb-2">Kendaraan yang masuk periode SPJT saat ini (belum bayar) + rekap per perusahaan.</div>
+              <button class="btn btn-sm btn-biru" onclick="exportSPJT()"><i class="bi bi-download"></i> Export Hasil SPJT</button>
+            </div></div>
+            <div class="col-md-6 col-xl-4"><div class="stat-card">
+              <div class="fw-semibold mb-1"><i class="bi bi-x-circle" style="color:var(--merah)"></i> Kendaraan Belum Bayar</div>
+              <div class="text-muted small mb-2">Kendaraan aktif yang sudah masuk periode SPJT atau lewat jatuh tempo, tapi belum bayar (tunggakan beneran).</div>
+              <button class="btn btn-sm btn-biru" onclick="exportBelum()"><i class="bi bi-download"></i> Export Belum Bayar</button>
+            </div></div>
+            <div class="col-md-6 col-xl-4"><div class="stat-card">
+              <div class="fw-semibold mb-1"><i class="bi bi-dash-circle" style="color:#0d6efd"></i> Kendaraan Masih Aktif</div>
+              <div class="text-muted small mb-2">Kendaraan aktif yang jatuh temponya masih jauh (belum masuk periode SPJT), belum tentu bayar tapi belum bisa disebut nunggak.</div>
+              <button class="btn btn-sm btn-biru" onclick="exportAktif()"><i class="bi bi-download"></i> Export Masih Aktif</button>
+            </div></div>
+            <div class="col-md-6 col-xl-4"><div class="stat-card">
+              <div class="fw-semibold mb-1"><i class="bi bi-check-circle" style="color:#0d8a5f"></i> Kendaraan Sudah Bayar</div>
+              <div class="text-muted small mb-2">Seluruh kendaraan berstatus Sudah Bayar berikut tanggal bayar, masa pajak, dan nominal PKB.</div>
+              <button class="btn btn-sm btn-biru" onclick="exportSudah()"><i class="bi bi-download"></i> Export Sudah Bayar</button>
+            </div></div>
+            <div class="col-md-6 col-xl-4"><div class="stat-card">
+              <div class="fw-semibold mb-1"><i class="bi bi-alarm" style="color:var(--merah)"></i> Kendaraan Lewat Jatuh Tempo</div>
+              <div class="text-muted small mb-2">Kendaraan aktif yang jatuh tempo PKB-nya sudah terlewat dan belum dibayar, lengkap dengan jumlah hari keterlambatan + rekap per perusahaan.</div>
+              <button class="btn btn-sm btn-biru" onclick="exportLewat()"><i class="bi bi-download"></i> Export Lewat Jatuh Tempo</button>
+            </div></div>
+            <div class="col-md-6 col-xl-4"><div class="stat-card">
+              <div class="fw-semibold mb-1"><i class="bi bi-toggles"></i> Perubahan Status Kendaraan</div>
+              <div class="text-muted small mb-2">Daftar kendaraan berikut status terkininya untuk diedit di Excel lalu diimpor kembali. Pilih isi ekspor sesuai kebutuhan.</div>
+              <select id="expStatusScope" class="form-select form-select-sm mb-2">
+                <option value="changed">Hanya yang sudah berubah (non-aktif)</option>
+                <option value="all">Semua kendaraan (untuk pendataan)</option>
+                <option value="template">Template kosong (isi manual)</option>
+              </select>
+              <button class="btn btn-sm btn-biru" onclick="exportStatus()"><i class="bi bi-download"></i> Export Perubahan Status</button>
+            </div></div>
+            <div class="col-md-6 col-xl-4"><div class="stat-card">
+              <div class="fw-semibold mb-1"><i class="bi bi-clock-history"></i> Riwayat Penerbitan SPJT</div>
+              <div class="text-muted small mb-2">Seluruh riwayat penerbitan SPJT (nomor surat, perusahaan, periode, jumlah kendaraan, tanggal terbit, status progres, daftar nopol) untuk cadangan atau dipulihkan lewat Import Data.</div>
+              <button class="btn btn-sm btn-biru" onclick="exportRiwayat()"><i class="bi bi-download"></i> Export Riwayat Penerbitan</button>
+            </div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="text-center text-muted small py-4 mt-2" style="border-top:1px solid #e6eaf2">
+      &copy; <span id="copyYear"></span> SPJT &mdash; Surat Peringatan Jatuh Tempo Pajak Kendaraan &nbsp;&middot;&nbsp; Dibuat oleh <b>hani</b>
+    </footer>
+
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal fade" id="detailModal" tabindex="-1"><div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
+  <div class="modal-header bg-white border-bottom">
+    <div>
+      <h5 class="modal-title mb-0" id="dmName"></h5>
+      <div class="text-muted small" id="dmMeta"></div>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+  </div>
+  <div class="modal-body">
+    <div class="mb-3">
+      <div class="fw-semibold small mb-1">Progres SPJT periode ini</div>
+      <div class="progress-steps" id="dmSteps"></div>
+      <div class="mt-2 d-flex gap-2 flex-wrap align-items-center">
+        <select id="dmProgSel" class="form-select form-select-sm" style="width:220px">
+          <option value="0">Belum dibuat</option><option value="1">Sudah dibuat</option>
+          <option value="2">Sudah dikirim</option><option value="3">Sudah diterima perusahaan</option>
+        </select>
+        <button class="btn btn-sm btn-outline-primary" onclick="saveProgress()"><i class="bi bi-check2"></i> Simpan progres</button>
+        <label class="btn btn-sm btn-outline-secondary mb-0"><i class="bi bi-image"></i> Upload bukti
+          <input type="file" accept="image/*" hidden id="dmBukti" onchange="uploadBukti(event)"></label>
+        <img id="dmBuktiThumb" class="upload-thumb d-none">
+      </div>
+    </div>
+    <div class="mb-3">
+      <div class="fw-semibold small mb-1"><i class="bi bi-diagram-3"></i> Rekap Pajak per Jenis Kendaraan</div>
+      <div class="table-responsive">
+        <table class="table table-sm table-bordered mb-0" id="tblJenis" style="width:100%">
+          <thead class="table-light"><tr><th>Jenis Kendaraan</th><th class="text-center">Jml Kendaraan</th>
+          <th class="text-center">Sudah Bayar</th><th class="text-center">Bernilai PKB</th>
+          <th class="text-end">Total PKB Dibayar</th><th class="text-end">Rata-rata / Kendaraan</th></tr></thead>
+          <tbody id="tbJenisBody"></tbody>
+          <tfoot><tr class="fw-semibold table-light" id="tbJenisFoot"></tr></tfoot>
+        </table>
+      </div>
+    </div>
+    <div class="d-flex align-items-center mt-2 mb-1">
+      <div class="fw-semibold small"><i class="bi bi-truck"></i> Daftar Kendaraan Aktif</div>
+      <select id="dmFltPotensi" class="form-select form-select-sm ms-auto" style="width:auto" onchange="renderDetailVehicles()" title="Filter potensi berdasarkan akhir masa PKB">
+        <option value="">Semua Kendaraan</option>
+        <option value="p">Potensial (PKB berakhir &lt; 5 tahun)</option>
+        <option value="n">Tidak Potensial (mati &gt; 5 tahun)</option>
+      </select>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-sm table-hover" id="tblDetail" style="width:100%">
+        <thead class="table-light"><tr><th>No Polisi</th><th>Jenis</th><th>Merk</th><th>Model</th>
+        <th class="text-center">Tahun</th><th>Jatuh Tempo</th><th class="text-center">Pembayaran PKB</th><th class="text-center">SPJT Terbit</th><th class="text-center">Status</th><th class="text-center">Aksi</th></tr></thead>
+        <tbody></tbody></table>
+    </div>
+    <div class="mt-3" id="dmExWrap">
+      <div class="fw-semibold small mb-1"><i class="bi bi-archive"></i> Riwayat Kendaraan Keluar (dijual / mutasi / dll) — tidak dihitung dalam jumlah kendaraan perusahaan</div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0" id="tblDetailEx" style="width:100%">
+          <thead class="table-light"><tr><th>No Polisi</th><th>Merk / Model</th><th class="text-center">Tahun</th>
+          <th class="text-center">Status</th><th>Keterangan</th><th>Diperbarui</th><th class="text-center">Aksi</th></tr></thead>
+          <tbody id="tbExBody"></tbody></table>
+      </div>
+    </div>
+    <div class="mt-3" id="dmTtdWrap">
+      <div class="fw-semibold small mb-2"><i class="bi bi-pen"></i> Penanda Tangan untuk Surat Ini</div>
+      <div class="row g-2">
+        <div class="col-md-4"><input class="form-control form-control-sm" id="dmJabatan" placeholder="Jabatan"></div>
+        <div class="col-md-4"><input class="form-control form-control-sm" id="dmPejabat" placeholder="Nama penanda tangan"></div>
+        <div class="col-md-4"><input class="form-control form-control-sm" id="dmNip" placeholder="NIP"></div>
+      </div>
+      <div class="form-check form-switch mt-2">
+        <input class="form-check-input" type="checkbox" id="togSimpanTTD">
+        <label class="form-check-label small" for="togSimpanTTD">Simpan perubahan sebagai default penanda tangan (Pengaturan)</label>
+      </div>
+    </div>
+  </div>
+  <div class="modal-footer flex-wrap">
+    <div class="form-check form-switch me-2 mb-0" id="togSTPDWrap">
+      <input class="form-check-input" type="checkbox" id="togSTPD" onchange="updateGenerateLabel()">
+      <label class="form-check-label small" for="togSTPD">Mode STPD (hanya kendaraan lewat jatuh tempo)</label>
+    </div>
+    <button class="btn btn-biru" id="btnGenerate"><i class="bi bi-file-earmark-word"></i> Generate SPJT (Word)</button>
+    <span class="text-muted small" id="btnGenerateLockNote"><i class="bi bi-lock-fill"></i> Generate SPJT hanya untuk akun Pendataan</span>
+  </div>
+</div></div></div>
+
+<!-- STATUS MODAL -->
+<div class="modal fade" id="statusModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title">Ubah Status Kendaraan</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <div class="mb-2 small text-muted" id="stVeh"></div>
+    <label class="form-label small mb-1">Status</label>
+    <select class="form-select mb-2" id="stSel">
+      <option value="aktif">Aktif (ikut diolah SPJT)</option>
+      <option value="dijual">Dijual</option>
+      <option value="mutasi">Mutasi</option>
+      <option value="ganti_nopol">Ganti Nopol</option>
+      <option value="nonaktif">Non-aktif</option>
+    </select>
+    <div class="form-text mb-2">Status selain "Aktif" akan dikeluarkan dari data olahan SPJT, namun record kepemilikannya tetap tersimpan sebagai histori.</div>
+    <label class="form-label small mb-1">Keterangan (opsional)</label>
+    <input class="form-control" id="stNote" placeholder="mis. dijual 10 Juli 2026 ke pihak lain">
+  </div>
+  <div class="modal-footer"><button class="btn btn-biru" onclick="saveStatus()"><i class="bi bi-check2"></i> Simpan</button></div>
+</div></div></div>
+
+<!-- EDIT/ADD VEHICLE MODAL -->
+<div class="modal fade" id="vehModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title" id="vehTitle">Data Kendaraan</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body"><div class="row g-2">
+    <div class="col-md-4"><label class="form-label small mb-1">No. Polisi *</label><input class="form-control" id="vNopol"></div>
+    <div class="col-md-8"><label class="form-label small mb-1">Perusahaan *</label><input class="form-control" id="vPemilik" list="compList"><datalist id="compList"></datalist></div>
+    <div class="col-md-6"><label class="form-label small mb-1">Kecamatan</label><input class="form-control" id="vKec"></div>
+    <div class="col-md-3"><label class="form-label small mb-1">Jenis</label><input class="form-control" id="vJenis"></div>
+    <div class="col-md-3"><label class="form-label small mb-1">Tahun</label><input class="form-control" id="vTahun"></div>
+    <div class="col-md-4"><label class="form-label small mb-1">Merk</label><input class="form-control" id="vMerk"></div>
+    <div class="col-md-8"><label class="form-label small mb-1">Model</label><input class="form-control" id="vModel"></div>
+    <div class="col-md-4"><label class="form-label small mb-1">Jatuh Tempo (PKB)</label><input type="date" class="form-control" id="vJt"></div>
+    <div class="col-md-4"><label class="form-label small mb-1">CC</label><input class="form-control" id="vCc"></div>
+    <div class="col-md-4"><label class="form-label small mb-1">No. Notice</label><input class="form-control" id="vNotice"></div>
+  </div></div>
+  <div class="modal-footer"><button class="btn btn-biru" id="vSave"><i class="bi bi-save"></i> Simpan</button></div>
+</div></div></div>
+
+<!-- ADD COMPANY MODAL -->
+<div class="modal fade" id="compModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title" id="compModalTitle">Tambah Perusahaan</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <input type="hidden" id="cOrig">
+    <label class="form-label small mb-1">Nama Perusahaan *</label><input class="form-control mb-2" id="cNama">
+    <label class="form-label small mb-1">Kecamatan</label><input class="form-control mb-2" id="cKec">
+    <label class="form-label small mb-1">No. HP / WhatsApp</label><input class="form-control" id="cHp" placeholder="cth: 081234567890" inputmode="tel">
+    <div class="form-text mt-2">Nomor HP melekat ke perusahaan/OPD dan berlaku untuk semua kendaraannya. Digunakan untuk pengiriman/kontak terkait SPJT.</div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-biru" onclick="saveAddCompany()"><i class="bi bi-save"></i> Simpan</button></div>
+</div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/datatables.net@1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/datatables.net-bs5@1.13.8/js/dataTables.bootstrap5.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<!-- ============================================================
+     KONFIGURASI SUPABASE — ISI DUA NILAI DI BAWAH INI
+     (ambil dari Supabase: Project Settings -> API)
+     ============================================================ -->
+<script src="js/00-config.js"></script>
+
+<!-- ============================================================
+     SHIM PENYIMPANAN: mengalihkan perubahan (delta) aplikasi
+     dari localStorage ke penyimpanan awan (Supabase).
+     Master 35 ribu kendaraan TETAP tertanam di file ini.
+     Dipasang SEBELUM skrip utama agar semua akses localStorage
+     aplikasi lewat sini.
+     ============================================================ -->
+<script src="js/02-issynced.js"></script>
+
+<script src="data/addr0.js"></script>
+<script src="data/tpl-b64.js"></script>
+<script src="js/03-data.js"></script>
+<script src="js/04-settings.js"></script>
+<script src="js/05-mesin-tarif-bobot-potensi-pkb-cara-b.js"></script>
+
+<!-- ============================================================
+     BOOTSTRAP SUPABASE: memuat data awan, sinkronisasi realtime,
+     login admin, dan mode lihat (read-only) untuk non-admin.
+     ============================================================ -->
+<link rel="stylesheet" href="css/02-tema.css">
+
+<div id="spjtOverlay"><div class="sp"></div><div class="msg" id="spjtOverlayMsg">Menyambungkan ke server…</div></div>
+<div id="spjtBanner"><i class="bi bi-eye"></i> Mode Lihat — hanya admin yang dapat mengubah data. Data diperbarui otomatis dari server.</div>
+<button id="spjtAdminBtn" type="button"><i class="bi bi-lock-fill"></i> <span>Login Admin</span></button>
+<div id="spjtSyncDot" title="Sinkronisasi"></div>
+
+<!-- Modal login admin -->
+<div class="modal fade" id="spjtLoginModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title"><i class="bi bi-shield-lock"></i> Login Admin</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div class="mb-2"><label class="form-label small fw-semibold">Email</label>
+          <input type="email" class="form-control" id="spjtEmail" autocomplete="username"></div>
+        <div class="mb-2"><label class="form-label small fw-semibold">Kata sandi</label>
+          <input type="password" class="form-control" id="spjtPass" autocomplete="current-password"></div>
+        <div id="spjtLoginMsg" class="small mt-2"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+        <button type="button" class="btn btn-biru" id="spjtLoginBtn">Masuk</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/06-updateuserinfo.js"></script>
+</body>
+</html>
