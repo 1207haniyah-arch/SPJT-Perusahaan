@@ -1,47 +1,49 @@
-# SPJT — Surat Peringatan Jatuh Tempo Pajak Kendaraan Perusahaan
+# SPJT: Vehicle Tax Due-Date Warning Letters for Companies
 
-> **Versi demo portofolio.** Semua data di repositori ini fiktif. Lihat [Kenapa memakai data demo?](#kenapa-memakai-data-demo) · [Arsitektur](docs/ARCHITECTURE.md) · [Keamanan](SECURITY.md)
+> **Portfolio demo.** All data in this repository is synthetic. See [Why demo data?](#why-demo-data) · [Architecture](docs/ARCHITECTURE.md) · [Security](SECURITY.md)
 
-Mendeteksi otomatis perusahaan yang kendaraannya akan jatuh tempo PKB dan membuat surat peringatan siap cetak.
+Finds companies whose vehicles are about to reach their annual vehicle-tax (PKB) due date and generates ready-to-print warning letters.
 
-**English summary:** SPJT automatically finds companies whose vehicle tax falls due between tomorrow and two months ahead, then generates ready-to-print Word warning letters with a vehicle attachment table. It replaced a manual spreadsheet process and measures whether letters lead to payment. State is shared across officers through Supabase with realtime sync and row-level security. This public version uses synthetic data.
+## Problem
+Officers used to filter tens of thousands of Excel rows every day to find companies with vehicles coming due, then typed each letter by hand. SPJT does the filtering automatically and produces the letters in one click. After rollout, monthly vehicle-tax revenue from company vehicles grew ~30% from its previous baseline, with the warnings as a contributing factor.
 
-## Masalah yang diselesaikan
-Sebelumnya petugas menyaring puluhan ribu baris Excel setiap hari untuk mencari perusahaan yang kendaraannya akan jatuh tempo, lalu mengetik surat satu per satu. SPJT menghitungnya otomatis dan membuat surat dalam satu klik.
+## What it does
+- **Dynamic SPJT period**: vehicles due from tomorrow up to two months ahead, calculated from today's date.
+- **Word (.docx) letters** generated in the browser from a template: cover letter plus a vehicle attachment table; **STPD** mode for vehicles already past due.
+- **Letter effectiveness**: compares letter date with payment date (paid within 1 month, 1–3 months, over 3 months).
+- **Statistics and PKB potential estimates**, company profiling, map view.
+- **Excel import/export**, change history and logs, realtime sync between officers.
 
-## Fitur utama
-- **Periode SPJT dinamis** dihitung dari tanggal hari ini.
-- **Generate surat Word (.docx)** dari template: surat + lampiran daftar kendaraan; mode **STPD** untuk yang sudah lewat jatuh tempo.
-- **Efektivitas SPJT**: tanggal surat vs tanggal bayar.
-- **Statistik & estimasi potensi PKB**, profiling perusahaan, peta sebaran.
-- **Impor/Ekspor Excel**, riwayat & log perubahan, sinkronisasi realtime antar petugas.
-
-## Arsitektur singkat
-| Lapisan | Isi | Folder |
+## Architecture
+| Layer | Contents | Folder |
 |---|---|---|
-| Frontend | JavaScript modular, Bootstrap 5, DataTables, Chart.js, Leaflet, JSZip | `frontend/` |
+| Frontend | Modular JavaScript, Bootstrap 5, DataTables, Chart.js, Leaflet, JSZip | `frontend/` |
 | Backend | Supabase: Auth, PostgreSQL (JSONB state), Realtime, RLS | `backend/supabase/` |
-| Data demo | 2.179 kendaraan & 220 perusahaan fiktif | `frontend/data/` |
+| Demo data | 2,179 synthetic vehicles across 220 synthetic companies | `frontend/data/` |
 
-Detail alur data ada di [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Data flow is described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Kenapa memakai data demo?
-Aplikasi ini dipakai untuk pekerjaan nyata di instansi pemerintah dan mengolah data wajib pajak yang **bersifat rahasia** (UU Perpajakan & UU Pelindungan Data Pribadi). Karena itu repositori publik ini adalah **versi demo**:
-- Seluruh nama, alamat, nomor telepon, nomor polisi, NIP, dan nominal adalah **data sintetis** yang dibangkitkan program, bukan data asli yang disamarkan.
-- Angka agregat diacak/diskalakan sehingga tidak mencerminkan penerimaan pajak sebenarnya.
-- URL server, API key, token, kop surat resmi, logo instansi, dan kontak petugas **dihapus**.
-- Kode program, logika bisnis, struktur basis data, dan alur kerja **sama dengan versi produksi**.
+## My role
+I identified the operational problem, defined the requirements, database structure and business rules, directed AI-assisted implementation, and tested outputs before rollout.
 
-## Cara mencoba
-- **Online:** buka halaman GitHub Pages repositori ini (Settings → Pages → branch `main`, folder `/`).
-- **Lokal:** buka `frontend/index.html` di browser. Tidak perlu instalasi; data demo langsung termuat.
+## Why demo data?
+This system is used for real work at a government revenue agency and processes taxpayer data that is confidential under Indonesian tax and personal data protection law. This public repository is therefore a demo version:
+- All names, addresses, phone numbers, plate numbers, employee IDs and amounts are synthetic, generated by script. They are not masked copies of real records.
+- Aggregate figures are scaled and randomized, so they do not reflect actual revenue.
+- Server URLs, API keys, tokens, official letterheads, agency logos and staff contacts have been removed.
+- The code, business rules, database structure and workflow are the same as the production version.
 
-## Tangkapan layar
-| Dashboard | SPJT Hari Ini |
+## Try it
+- **Online:** open this repository's GitHub Pages site (Settings → Pages → branch `main`, folder `/`).
+- **Local:** open `frontend/index.html` in a browser. No installation needed; demo data loads automatically.
+- Demo data is generated relative to today, so there are always companies inside the SPJT period.
+
+## Screenshots
+| Dashboard | Today's SPJT |
 |---|---|
 | ![](docs/screenshots/01-dashboard.png) | ![](docs/screenshots/02-spjt-hari-ini.png) |
-| **Statistik** | **Contoh surat yang dihasilkan** |
+| **Statistics** | **Generated letter** |
 | ![](docs/screenshots/03-statistik.png) | ![](docs/screenshots/04-contoh-surat-spjt.png) |
 
 ---
-Dibuat oleh **Hani** · UPTD PPRD Wilayah Samarinda, Bapenda Provinsi Kalimantan Timur.
+Haniyah Hasibuan · Data Analyst, BAPENDA Provinsi Kalimantan Timur (East Kalimantan Provincial Revenue Agency) · [LinkedIn](https://www.linkedin.com/in/haniyah-hasibuan-796b60283/)

@@ -1,8 +1,8 @@
-# Backend SPJT — Supabase
+# SPJT backend: Supabase
 
-| Berkas | Isi |
+| File | Contents |
 |---|---|
-| `supabase/01_setup_state_rls.sql` | Tabel `spjt_state` (status kerja tersinkron per entitas dalam JSONB), RLS: tulis hanya untuk pengguna login, Realtime aktif. |
-| `supabase/02_pengetatan_opsional.sql` | Mengubah akses baca menjadi khusus pengguna login (untuk data yang tidak boleh dilihat publik). |
+| `supabase/01_setup_state_rls.sql` | `spjt_state` table (shared work state per entity, stored as JSONB), RLS so only signed-in users can write, Realtime enabled. |
+| `supabase/02_pengetatan_opsional.sql` | Optional hardening: restricts reads to signed-in users as well. |
 
-Alur: setiap perubahan petugas (status surat, catatan, lapor jual) disimpan ke `spjt_state` dan disiarkan lewat **Supabase Realtime** ke semua perangkat yang terbuka. Isi `frontend/js/00-config.js` dengan URL proyek + **anon key**.
+Every officer change (letter status, notes, sale reports) is saved to `spjt_state` and broadcast through **Supabase Realtime** to every open device. Put the project URL and **anon key** in `frontend/js/00-config.js`.

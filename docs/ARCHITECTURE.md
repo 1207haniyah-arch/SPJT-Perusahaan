@@ -1,27 +1,27 @@
-# Arsitektur — SPJT Perusahaan
+# Architecture: SPJT
 
 ```mermaid
 flowchart LR
-  P[Petugas] --> FE[Frontend statis<br/>Bootstrap · DataTables · Chart.js<br/>generator .docx di browser]
+  P[Officer] --> FE[Static frontend<br/>Bootstrap · DataTables · Chart.js<br/>.docx generator in browser]
   FE -->|Auth JWT| SB[Supabase Auth]
-  FE <-->|baca/tulis state + Realtime| DB[(PostgreSQL<br/>spjt_state JSONB)]
-  FE -->|unduh| DOCX[Surat SPJT / STPD .docx]
-  X[Excel master & transaksi] -->|impor| FE
-  FE -. mode demo .-> D[data/*.js sintetis]
+  FE <-->|read/write state + Realtime| DB[(PostgreSQL<br/>spjt_state JSONB)]
+  FE -->|download| DOCX[SPJT / STPD letter .docx]
+  X[Excel: vehicle master & payments] -->|import| FE
+  FE -. demo mode .-> D[data/*.js synthetic]
 ```
 
-- **Frontend** menghitung periode SPJT (besok s.d. 2 bulan ke depan) dan membuat surat Word langsung di browser (JSZip + template).
-- **Supabase** menyimpan status kerja bersama; hanya pengguna login yang bisa menulis (RLS), perubahan tersebar realtime.
-- **Mode demo**: tanpa konfigurasi, semua tersimpan di localStorage pengunjung.
+- **Frontend** calculates the SPJT period (tomorrow to two months ahead) and builds Word letters in the browser (JSZip + template).
+- **Supabase** stores the shared work state; only signed-in users can write (RLS), and changes spread in realtime.
+- **Demo mode**: with no server configured, everything is stored in the visitor's localStorage.
 
-## Struktur folder
+## Folder structure
 ```
-frontend/          # tampilan (HTML + CSS + modul JavaScript), bisa di-host statis
+frontend/          # display layer (HTML + CSS + JavaScript modules), static hosting
   index.html
-  css/             # gaya & tema
-  js/              # modul aplikasi, urut sesuai nomor (00-config dimuat pertama)
-  vendor/          # pustaka pihak ketiga yang di-bundle (bila ada)
-  data/            # DATA DEMO sintetis untuk mode tanpa server
-backend/           # skema database / layanan server
-docs/              # dokumentasi & tangkapan layar
+  css/             # styles and themes
+  js/              # app modules, loaded in numbered order (00-config first)
+  vendor/          # bundled third-party libraries (if any)
+  data/            # SYNTHETIC demo data for serverless mode
+backend/           # database schema / server-side service
+docs/              # documentation and screenshots
 ```
